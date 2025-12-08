@@ -15,6 +15,11 @@ public class Invoice {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+
+    @Column(name = "project_id")
+    private Long projectId;
+
+
     @Column(unique = true, length = 100)
     private String number;
     private String client;
@@ -22,6 +27,10 @@ public class Invoice {
     private String dueDate;
     private String status; // paid, pending, overdue
     private Long transactionId;
+
+    public Long getProjectId() { return projectId; }
+
+    public void setProjectId(Long projectId) { this.projectId = projectId; }
 
     public Long getId() {
         return id;

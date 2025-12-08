@@ -11,6 +11,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+
 import java.util.Arrays;
 import static org.springframework.security.config.Customizer.withDefaults;
 
@@ -24,10 +27,15 @@ public class SecurityConfig {
                 .csrf().disable()
                 .cors(withDefaults())
                 .authorizeRequests()
-                .antMatchers("/api/auth/**", "/hello", "/api/projects/**", "/api/invoices/**", "/api/transactions/**",
-                        "/api/budgets/**")
+                .antMatchers("/api/auth/**", "/hello",
+                        "/api/projects/**",
+                        "/api/invoices/**",
+                        "/api/transactions/**",
+                        "/api/budgets/**",
+                        "/api/employees/**")
                 .permitAll()
                 .anyRequest().authenticated();
+
         return http.build();
     }
 
@@ -46,5 +54,18 @@ public class SecurityConfig {
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", configuration);
         return source;
+    }
+    @Bean
+    public WebMvcConfigurer corsConfigurer() {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addCorsMappings(CorsRegistry registry) {
+                registry.addMapping("/api/**")
+                        .allowedOrigins("http://localhost:3000")
+                        .allowedMethods("GET", "POST", "PUT", "DELETE")
+                        .allowedHeaders("*")
+                        .allowCredentials(true);
+            }
+        };
     }
 }

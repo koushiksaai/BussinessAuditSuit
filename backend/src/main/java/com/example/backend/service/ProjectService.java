@@ -1,6 +1,11 @@
 package com.example.backend.service;
 
 import com.example.backend.model.Project;
+import com.example.backend.model.Invoice;
+import com.example.backend.model.Transaction;
+import com.example.backend.repository.InvoiceRepository;
+import com.example.backend.repository.TransactionRepository;
+import java.time.LocalDate;
 import com.example.backend.repository.ProjectRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -14,6 +19,13 @@ public class ProjectService {
 
     @Autowired
     private ProjectRepository projectRepository;
+
+    @Autowired
+    private InvoiceRepository invoiceRepository;
+
+    @Autowired
+    private TransactionRepository transactionRepository;
+
 
     public List<Project> getAllProjects() {
         return projectRepository.findAll();
@@ -52,4 +64,28 @@ public class ProjectService {
                 })
                 .orElse(null);
     }
+    public Invoice createInvoiceForProject(Long projectId, Invoice invoice) {
+
+        // Link invoice to its project
+        invoice.setProjectId(projectId);
+        invoice.setStatus("pending");
+
+        // Save invoice
+        Invoice savedInvoice = invoiceRepository.save(invoice);
+
+        // Auto-create transaction for this invoice
+        Transaction t = new Transaction();
+        t.setInvoiceId(savedInvoice.getId());
+        t.setAmount(savedInvoice.getAmount());
+        t.setStatus("pending");
+        t.setType("income");
+        t.setCategory("invoice");
+        t.setDescription("Invoice " + savedInvoice.getNumber());
+        t.setDate(LocalDate.now().toString());
+
+        transactionRepository.save(t);
+
+        return savedInvoice;
+    }
+
 }

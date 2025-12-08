@@ -124,6 +124,7 @@ const monthlyData = [
 ]
 
 
+
 const categoryBreakdown = [
   { category: "Payroll", percentage: 60, amount: 45000 },
   { category: "Operations", percentage: 16, amount: 12000 },
@@ -181,7 +182,7 @@ export function FinanceTracker() {
     fetchData()
   }, [])
 
-  const updateInvoiceStatus = async (id: number, currentStatus: string) => {
+  const markAsPaid = async (id: number, currentStatus: string) => {
     const newStatus = currentStatus === "paid" ? "pending" : "paid"
     try {
       const response = await fetch(`http://localhost:8080/api/invoices/${id}/status`, {
@@ -603,7 +604,7 @@ export function FinanceTracker() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => updateInvoiceStatus(invoice.id, invoice.status)}
+                      onClick={() => markAsPaid(invoice.id)}
                     >
                       {invoice.status === "paid" ? "Mark Pending" : "Mark Paid"}
                     </Button>

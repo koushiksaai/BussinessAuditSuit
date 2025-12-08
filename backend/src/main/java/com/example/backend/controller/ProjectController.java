@@ -1,5 +1,6 @@
 package com.example.backend.controller;
 
+import com.example.backend.model.Invoice;
 import com.example.backend.model.Project;
 import com.example.backend.service.ProjectService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -40,4 +41,12 @@ public class ProjectController {
             return ResponseEntity.notFound().build();
         }
     }
+    @PostMapping("/{projectId}/invoices")
+    public Invoice createInvoiceForProject(
+            @PathVariable Long projectId,
+            @RequestBody Invoice invoice
+    ) {
+        return projectService.createInvoiceForProject(projectId, invoice);
+    }
+
 }

@@ -11,9 +11,14 @@ import lombok.AllArgsConstructor;
 @AllArgsConstructor
 @Table(name = "transactions")
 public class Transaction {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // 🔥 NEW FIELD — Foreign Key link to Invoice
+    @Column(name = "invoice_id")
+    private Long invoiceId;
 
     private String description;
     private double amount;

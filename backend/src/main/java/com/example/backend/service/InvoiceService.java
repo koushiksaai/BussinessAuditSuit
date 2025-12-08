@@ -4,95 +4,84 @@ import com.example.backend.model.Invoice;
 import com.example.backend.model.Transaction;
 import com.example.backend.repository.InvoiceRepository;
 import com.example.backend.repository.TransactionRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class InvoiceService {
 
-    @Autowired
-    private InvoiceRepository invoiceRepository;
+    private final InvoiceRepository invoiceRepository;
+    private final TransactionRepository transactionRepository;
 
-    @Autowired
-    private TransactionRepository transactionRepository;
+    public InvoiceService(InvoiceRepository invoiceRepository,
+                          TransactionRepository transactionRepository) {
+        this.invoiceRepository = invoiceRepository;
+        this.transactionRepository = transactionRepository;
+    }
 
+    // GET ALL
     public List<Invoice> getAllInvoices() {
         return invoiceRepository.findAll();
     }
 
-    public Invoice createInvoice(@NonNull Invoice invoice) {
+    // CREATE INVOICE
+    public Invoice createInvoice(Invoice invoice) {
+
+        invoice.setStatus("pending"); // default
+
         Invoice savedInvoice = invoiceRepository.save(invoice);
-        syncTransaction(savedInvoice);
+
+        // Auto-create transaction
+        Transaction t = new Transaction();
+        t.setInvoiceId(savedInvoice.getId());
+        t.setAmount(savedInvoice.getAmount());
+        t.setStatus("pending");
+        t.setType("income");
+        t.setCategory("invoice");
+        t.setDescription("Invoice " + savedInvoice.getNumber());
+        t.setDate(LocalDate.now().toString());
+
+        transactionRepository.save(t);
+
         return savedInvoice;
     }
 
-    public Invoice updateInvoiceStatus(@NonNull Long id, String status) {
-        return invoiceRepository.findById(id).map(invoice -> {
-            invoice.setStatus(status);
-            Invoice updatedInvoice = invoiceRepository.save(invoice);
-            syncTransaction(updatedInvoice);
-            return updatedInvoice;
-        }).orElse(null);
+    // MARK AS PAID (used by /pay)
+    public Invoice markInvoiceAsPaid(Long invoiceId) {
+        return updateInvoiceStatus(invoiceId, "paid");
     }
 
-    public void deleteInvoice(@NonNull Long id) {
-        invoiceRepository.findById(id).ifPresent(invoice -> {
-            if (invoice.getTransactionId() != null) {
-                transactionRepository.deleteById(invoice.getTransactionId());
-            }
-            invoiceRepository.deleteById(id);
-        });
+    // DELETE
+    public void deleteInvoice(Long id) {
+        invoiceRepository.deleteById(id);
     }
 
-    private void syncTransaction(@NonNull Invoice invoice) {
-        Transaction transaction;
+    // UPDATE STATUS (used by /status endpoint)
+    public Invoice updateInvoiceStatus(Long id, String status) {
 
-        if (invoice.getTransactionId() != null) {
-            // Update existing transaction
-            Optional<Transaction> existingTransaction = transactionRepository.findById(invoice.getTransactionId());
-            if (existingTransaction.isPresent()) {
-                transaction = existingTransaction.get();
-            } else {
-                // Should not happen if data is consistent, but handle gracefully
-                transaction = new Transaction();
+        Invoice invoice = invoiceRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Invoice not found"));
+
+        invoice.setStatus(status);
+        invoiceRepository.save(invoice);
+
+        Transaction t = transactionRepository.findByInvoiceId(id)
+                .orElse(null);
+
+        if (t != null) {
+
+            if (status.equalsIgnoreCase("paid")) {
+                t.setStatus("completed");
+                t.setDate(LocalDate.now().toString());
+            } else if (status.equalsIgnoreCase("pending")) {
+                t.setStatus("pending");
             }
-        } else {
-            // Check if a transaction for this invoice already exists to prevent duplicates
-            String description = "Invoice: " + invoice.getNumber() + " - " + invoice.getClient();
-            Optional<Transaction> existingTransaction = transactionRepository.findByDescription(description);
 
-            if (existingTransaction.isPresent()) {
-                transaction = existingTransaction.get();
-                // Update properties just in case
-            } else {
-                transaction = new Transaction();
-            }
+            transactionRepository.save(t);
         }
 
-        transaction.setDescription("Invoice: " + invoice.getNumber() + " - " + invoice.getClient());
-        transaction.setAmount(invoice.getAmount());
-        transaction.setType("income");
-        transaction.setCategory("Revenue");
-        transaction.setDate(LocalDate.now().toString());
-
-        // Map status
-        if ("paid".equalsIgnoreCase(invoice.getStatus())) {
-            transaction.setStatus("completed");
-        } else {
-            transaction.setStatus("pending");
-        }
-
-        Transaction savedTransaction = transactionRepository.save(transaction);
-
-        // Update invoice with transaction ID if it's new
-        if (invoice.getTransactionId() == null) {
-            invoice.setTransactionId(savedTransaction.getId());
-            invoiceRepository.save(invoice);
-        }
+        return invoice;
     }
 }
